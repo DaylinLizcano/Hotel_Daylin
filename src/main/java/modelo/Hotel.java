@@ -156,7 +156,71 @@ public class Hotel {
     }
      
     // RF3. Reportar dano - boton "Reportar dano"
+     
     public String reportarDano(String numero) {
-        return "reportarDano: sin implementar";
+        
+        if (numero == null || numero.isEmpty()) {
+            return "ERROR: el numero es obligatorio";
+        }
+
+        Habitacion hab = buscarHabitacion(numero);
+        if (hab == null) {
+            return "ERROR: no existe la habitacion " + numero;
+        }
+        if (hab.getEstado().equalsIgnoreCase("MANTENIMIENTO")) {
+            return "ERROR: ya esta en mantenimiento";
+        }
+
+        String estadoAnterior = hab.getEstado();
+        hab.setEstado("MANTENIMIENTO");
+
+        if (!estadoAnterior.equalsIgnoreCase("OCUPADA")) {
+            return "Habitacion " + hab.getNumero() + " en mantenimiento (estaba libre)";
+        }
+
+        Reserva res = buscarReservaVigentePorHabitacion(hab);
+        if (res == null) {
+            return "Habitacion " + hab.getNumero() + " en mantenimiento";
+        }
+
+        Habitacion reemplazo = buscarReemplazo(hab.getTipo(), res.getPersonas());
+
+        if (reemplazo != null) {
+            reemplazo.setEstado("OCUPADA");
+            res.setHabitacion(reemplazo);
+            res.setEstado("REASIGNADA");
+
+            return res.getNombre() + ": REASIGNADA a la " + reemplazo.getNumero()
+                 + " (" + reemplazo.getTipo() + "), total sigue en $" + res.getTotal();
+        } else {
+            res.setEstado("CANCELADA");
+            return res.getNombre() + ": CANCELADA, devolver $" + res.getTotal();
+        }
+    }
+    
+//METODO PRIVADO 
+    
+private Habitacion buscarReemplazo(String tipoActual, int personas) {
+        
+        Habitacion candidata = buscarMasBarata(tipoActual, personas);
+        if (candidata != null) {
+            return candidata;
+        }
+
+        
+        if (tipoActual.equalsIgnoreCase("SENCILLA")) {
+            candidata = buscarMasBarata("DOBLE", personas);
+            if (candidata != null) {
+                return candidata;
+            }
+            return buscarMasBarata("SUITE", personas);
+        }
+
+        
+        if (tipoActual.equalsIgnoreCase("DOBLE")) {
+            return buscarMasBarata("SUITE", personas);
+        }
+
+        return null;
     }
 }
