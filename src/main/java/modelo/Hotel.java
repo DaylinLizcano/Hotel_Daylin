@@ -18,7 +18,7 @@ public class Hotel {
         this.reservas = new ArrayList<>();
         this.consecutivo = 1;
     }
-// METODOS AUXILIARES 
+// METODOS PRIVADOS
     
     private Habitacion buscarHabitacion(String numero){
         for(Habitacion h: habitaciones){
@@ -81,9 +81,80 @@ public class Hotel {
     }
     
     // RF2. Reservar - boton "Reservar"
-    public String reservar(String documento, String nombre, int personas, int noches, String tipo) {
-        return "reservar: sin implementar";
+    
+    private Reserva buscarReservaVigente(String documento) {
+        for (Reserva r : reservas) {
+            boolean esVigente = r.getEstado().equalsIgnoreCase("ACTIVA")
+                             || r.getEstado().equalsIgnoreCase("REASIGNADA");
+            if (esVigente && r.getDocumento().equalsIgnoreCase(documento)) {
+                return r;
+            }
+        }
+        return null;
     }
+    private Reserva buscarReservaVigentePorHabitacion(Habitacion hab) {
+        for (Reserva r : reservas) {
+            boolean esVigente = r.getEstado().equalsIgnoreCase("ACTIVA")
+                             || r.getEstado().equalsIgnoreCase("REASIGNADA");
+            if (esVigente && r.getHabitacion().getNumero().equalsIgnoreCase(hab.getNumero())) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private Habitacion buscarMasBarata(String tipoDeseado, int personas) {
+        Habitacion mejor = null;
+        for (Habitacion h : habitaciones) {
+            if (h.getEstado().equalsIgnoreCase("DISPONIBLE")
+                    && h.getTipo().equalsIgnoreCase(tipoDeseado)
+                    && h.getCapacidad() >= personas) {
+                if (mejor == null || h.getPrecioPorNoche() < mejor.getPrecioPorNoche()) {
+                    mejor = h;
+                }
+            }
+        }
+        return mejor;
+    }
+    
+    
+
+     public String reservar(String documento, String nombre, int personas, int noches, String tipo) {
+        if (documento == null || documento.isEmpty()) {
+            return "ERROR: el documento es obligatorio";
+        }
+        if (nombre == null || nombre.isEmpty()) {
+            return "ERROR: el nombre es obligatorio";
+        }
+        if (tipo == null || tipo.isEmpty()) {
+            return "ERROR: el tipo es obligatorio";
+        }
+        if (personas < 1) {
+            return "ERROR: las personas deben ser 1 o mas";
+        }
+        if (noches < 1 || noches > 30) {
+            return "ERROR: las noches van de 1 a 30";
+        }
+        
+        Reserva vigente = buscarReservaVigente(documento);
+        if (vigente != null) {
+            return "ERROR: ya tiene la reserva " + vigente.getNumero() + " vigente"; 
+        }
+        
+        Habitacion elegida = buscarMasBarata(tipo, personas);
+        if (elegida == null) {
+            return "ERROR: no hay " + tipo + " disponible para " + personas + " personas";
+        }
+        
+        Reserva nueva = new Reserva(consecutivo, documento, nombre, personas, noches, elegida);
+        consecutivo++;
+        elegida.setEstado("OCUPADA");
+        reservas.add(nueva);
+
+        return "Reserva " + nueva.getNumero() + " en la " + elegida.getNumero()
+             + ", total $" + nueva.getTotal();
+    }
+     
     // RF3. Reportar dano - boton "Reportar dano"
     public String reportarDano(String numero) {
         return "reportarDano: sin implementar";
